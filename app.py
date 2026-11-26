@@ -255,15 +255,14 @@ if gerar:
 
 
 # ------------------------------------------------------------------ PRÉVIA
-def _iframe(pdf: bytes, height: str) -> str:
-    b64 = base64.b64encode(pdf).decode()
-    return (f'<iframe src="data:application/pdf;base64,{b64}#view=FitH&toolbar=1" '
-            f'width="100%" style="height:{height};border:1px solid #dfe5e2;border-radius:10px"></iframe>')
+def _show_pdf(pdf: bytes, height):
+    """Prévia com o leitor de PDF do Streamlit (o Chrome bloqueia PDF embutido via data: em iframe)."""
+    st.pdf(pdf, height=height)
 
 
 @st.dialog("Pré-visualização", width="large")
 def _full(rid: str, pdf: bytes):
-    st.markdown(_iframe(pdf, "82vh"), unsafe_allow_html=True)
+    _show_pdf(pdf, 700)
 
 
 res = st.session_state.results
@@ -287,7 +286,7 @@ if res:
                               width="stretch")
             if b.button("⛶ Tela cheia", key=f"fs_{rid}", width="stretch"):
                 _full(rid, v["pdf"])
-            st.markdown(_iframe(v["pdf"], "720px"), unsafe_allow_html=True)
+            _show_pdf(v["pdf"], 720)
     if len(ok) > 1:
         merged = reports.merge([v["pdf"] for v in ok.values()])
         st.download_button("⬇ Baixar todos em um único PDF", merged,

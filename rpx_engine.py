@@ -274,22 +274,25 @@ class _Renderer:
             c.setFillColorRGB(*col)
             c.rect(x, yb, w, h, stroke=0, fill=1)
         c.setStrokeColorRGB(0, 0, 0)
-        c.setLineWidth(0.5)
         c.setDash()
         for side, (x1, y1, x2, y2) in {
             "L": (x, yb, x, y_top), "R": (x + w, yb, x + w, y_top),
             "T": (x, y_top, x + w, y_top), "B": (x, yb, x + w, yb),
         }.items():
             s = ctl.borders.get(side, 0)
-            if s in (1, 2, 3, 4, 5):
+            # 1..5 = traço fino (sólido/tracejado/pontilhado); 6 e 7 = moldura grossa do UAU
+            # (era ignorada, e por isso a caixa de totais saía sem as bordas externas)
+            if s in (1, 2, 3, 4, 5, 6, 7):
                 if s == 2:
                     c.setDash(3, 2)
                 elif s == 3:
                     c.setDash(1, 1)
                 else:
                     c.setDash()
+                c.setLineWidth(1.0 if s in (6, 7) else 0.5)
                 c.line(x1, y1, x2, y2)
         c.setDash()
+        c.setLineWidth(0.5)
 
     def _draw_text(self, ctl: Control, text: str, x, y_top, w, h):
         if not text:
