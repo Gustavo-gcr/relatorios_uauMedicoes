@@ -103,11 +103,9 @@ with col_f:
                        default=["275"], label_visibility="collapsed")
         st.caption("Selecione um, vários ou todos.  ·  " + "  ·  ".join(
             f"{'/'.join(v['relatorios'])} → lista {g}" for g, v in GRUPOS.items()))
-        b1, b2 = st.columns(2)
-        today = dt.date.today()
-        mes = b1.selectbox("Mês de referência", range(1, 13), index=today.month - 1,
-                           format_func=lambda m: MESES[m - 1].capitalize())
-        ano = b2.number_input("Ano", 2015, 2100, today.year, step=1)
+        dataini = st.date_input("Data de referência", value=dt.date.today(),
+                                min_value=dt.date(2015, 1, 1), max_value=dt.date(2100, 12, 31),
+                                format="DD/MM/YYYY")
         usuario = st.text_input("Usuário (impresso no cabeçalho)", value="LOUZI")
         grupos_usados = sorted({REPORT_GROUP[r] for r in (sel or [])})
         vazios = [g for g in grupos_usados if n_ativos(g) == 0]
@@ -239,7 +237,6 @@ with col_l:
 
 # ------------------------------------------------------------------ GERAÇÃO
 if gerar:
-    dataini = dt.date(int(ano), int(mes), 1)
     st.session_state.results = {}
     with st.status("Gerando relatórios…", expanded=True) as status:
         for rid in sel:
@@ -280,7 +277,7 @@ if res:
                 st.warning("Nenhum dado para as obras e o mês selecionados.")
                 continue
             ref = v["ref"]
-            name = f"Relatorio_{rid}_{ref:%Y-%m}.pdf"
+            name = f"Relatorio_{rid}_{ref:%Y-%m-%d}.pdf"
             a, b, _ = st.columns([1, 1, 3])
             a.download_button("⬇ Baixar PDF", v["pdf"], name, "application/pdf", key=f"dl_{rid}",
                               width="stretch")
