@@ -3,6 +3,7 @@ import datetime as dt
 import io
 from pathlib import Path
 
+from PIL import Image
 from pypdf import PdfWriter, PdfReader
 
 import db
@@ -17,12 +18,24 @@ REPORTS = {
 }
 
 
+# Relatórios da ANAX usam o logo da ANAX no lugar do logo da LCM gravado no RPX.
+LOGO_POR_RELATORIO = {"275": "logo_anax.png", "276": "logo_anax.png"}
+
+
+def _logos(rid: str) -> dict:
+    nome = LOGO_POR_RELATORIO.get(rid)
+    if not nome:
+        return {}
+    return {"IMAGELOGOTIPO": Image.open(BASE / "assets" / nome).convert("RGB")}
+
+
 def generate(rid: str, dataini: dt.date, items: list[dict], user: str) -> tuple[bytes, int]:
     rows = db.run_report(rid, dataini, items)
     if not rows:
         return b"", 0
     pdf = render_pdf(str(BASE / "rpx" / f"{rid}.rpx"), rows,
-                     overrides=header_overrides(user), title=f"Relatório {rid}")
+                     overrides=header_overrides(user), title=f"Relatório {rid}",
+                     logos=_logos(rid))
     return pdf, len(rows)
 
 

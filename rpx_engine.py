@@ -26,6 +26,8 @@ TW = 1 / 20.0  # twips -> pontos
 PAGE_W_TW, PAGE_H_TW = 16838, 11906  # A4 paisagem (Orientation=2)
 PAGE_MARGIN_MM = 10  # margem mínima uniforme em volta de todo o relatório
 
+LOGO_ALT_MAX_W_TW = 2800  # largura máx. (twips) do logo substituto (o da ANAX é mais largo que o da LCM)
+
 MESES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
          "agosto", "setembro", "outubro", "novembro", "dezembro"]
@@ -198,8 +200,9 @@ def data_extenso(now: dt.datetime) -> str:
 # --------------------------------------------------------------------------- renderer
 class _Renderer:
     def __init__(self, layout: Layout, rows: list[dict], overrides: dict[str, str], title: str,
-                 margin_mm: float = PAGE_MARGIN_MM):
+                 margin_mm: float = PAGE_MARGIN_MM, logos: dict[str, Image.Image] | None = None):
         self.L = layout
+        self.logos = logos or {}
         self.rows = [{k.lower(): v for k, v in r.items()} for r in rows]
         self.over = overrides
         buf = io.BytesIO()
@@ -397,7 +400,14 @@ class _Renderer:
             yt = (PAGE_H_TW - (y_top_tw + ctl.t)) * TW
             w, h = ctl.w * TW, ctl.h * TW
             if ctl.kind == "Image":
-                if ctl.image is not None:
+                alt = self.logos.get(ctl.name)
+                if alt is not None:
+                    # logo diferente do gravado no RPX (ex.: ANAX): mantém proporção, ancorado à esquerda
+                    bw = max(w, LOGO_ALT_MAX_W_TW * TW)
+                    k = min(bw / alt.width, h / alt.height)
+                    iw, ih = alt.width * k, alt.height * k
+                    c.drawImage(ImageReader(alt), x, yt - h + (h - ih) / 2, iw, ih)
+                elif ctl.image is not None:
                     c.drawImage(ImageReader(ctl.image), x, yt - h, w, h)
                 continue
             self._draw_box(ctl, x, yt, w, h)
@@ -514,9 +524,10 @@ class _Renderer:
 
 
 def render_pdf(rpx_path: str, rows: list[dict], *, overrides: dict[str, str] | None = None,
-               title: str = "Relatório", margin_mm: float = PAGE_MARGIN_MM) -> bytes:
+               title: str = "Relatório", margin_mm: float = PAGE_MARGIN_MM,
+               logos: dict[str, Image.Image] | None = None) -> bytes:
     layout = load_layout(rpx_path)
-    return _Renderer(layout, rows, overrides or {}, title, margin_mm).render()
+    return _Renderer(layout, rows, overrides or {}, title, margin_mm, logos).render()
 
 
 def header_overrides(user: str, now: dt.datetime | None = None) -> dict[str, str]:
