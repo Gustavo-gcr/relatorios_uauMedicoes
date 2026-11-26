@@ -1,0 +1,8 @@
+streamlit>=1.50
+pandas
+pymssql
+reportlab
+pypdf
+pillow
+requests
+streamlit-keyup
